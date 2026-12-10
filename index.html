@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agata Makrocka – Logistics Data Analytics</title>
+<meta name="claude:search" content="Portfolio of a logistics data analyst. One case study on late deliveries in the DataCo supply chain dataset: exploratory analysis, a logistic regression model and an interactive shipping-mode scenario. Scroll-driven single page with a ridge chart, a delivery dashboard and project notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{--fog:#E7ECE6;--mist:#CBD6CF;--pine:#12302C;--ink2:#46605A;--late:#E4572E;--ok:#2E5E83;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--fog);color:var(--pine);font:400 1.125rem/1.6 'Newsreader',Georgia,serif}
+h1,h2,h3,.sans{font-family:'Bricolage Grotesque',system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--late);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+section{padding:clamp(64px,10vw,128px) 0}
+h2{font-size:clamp(2rem,5vw,3.6rem);line-height:1.04;letter-spacing:-.02em;font-weight:800;margin:0 0 .5em;max-width:18ch}
+p{max-width:62ch;margin:0 0 1em}
+.nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:5;display:flex;justify-content:space-between;padding:18px clamp(20px,5vw,48px);font:600 .95rem 'Bricolage Grotesque',sans-serif;color:var(--fog);mix-blend-mode:normal}
+.nav a{text-decoration:none;margin-left:22px}
+.nav a:hover{text-decoration:underline}
+/* hero */
+.hero{background:var(--pine);color:var(--fog);min-height:100svh;padding:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;position:relative}
+.hero .wrap{padding-top:130px;position:relative;z-index:2}
+.hero h1{font-size:clamp(2.4rem,7.4vw,6.2rem);line-height:.98;letter-spacing:-.03em;font-weight:800;margin:0 0 .35em;max-width:14ch}
+.hero p{color:#B9CCC4;font-size:1.25rem}
+.who{font:600 1rem 'Bricolage Grotesque',sans-serif;color:#B9CCC4;margin-bottom:1.4rem}
+#ridge{width:100%;height:auto;display:block;margin-top:-4vw}
+#ridge text{font:600 15px 'Bricolage Grotesque',sans-serif;fill:#E7ECE6}
+#ridge .v{font-size:30px;font-weight:800}
+#ridge .ax{stroke:#E7ECE6;stroke-opacity:.18}
+.note{font:500 .85rem/1.4 'Bricolage Grotesque',sans-serif;color:#9FB5AC;max-width:60ch}
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border-top:2px solid var(--pine);margin:2.5rem 0}
+.kpi{padding:20px 20px 20px 0}
+.kpi b{display:block;font:800 clamp(2.2rem,4.6vw,3.6rem)/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.03em}
+.kpi span{font:500 .95rem/1.3 'Bricolage Grotesque',sans-serif;color:var(--ink2)}
+.seg{display:flex;height:44px;border-radius:6px;overflow:hidden;font:600 .85rem 'Bricolage Grotesque',sans-serif;color:#fff}
+.seg div{display:flex;align-items:center;padding-left:10px;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;font:500 .9rem 'Bricolage Grotesque',sans-serif;color:var(--ink2);margin-top:10px}
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,64px);margin-top:4rem;align-items:start}
+@media(max-width:760px){.sim{grid-template-columns:1fr}}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px}
+.tabs button{font:600 1rem 'Bricolage Grotesque',sans-serif;padding:10px 16px;border-radius:999px;border:2px solid var(--pine);background:transparent;color:var(--pine);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--pine);color:var(--fog)}
+.big{font:800 clamp(4rem,10vw,7rem)/.9 'Bricolage Grotesque',sans-serif;letter-spacing:-.04em}
+.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;max-width:420px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--ok);transition:background .35s}
+.dots i.l{background:var(--late)}
+.caveat{border-left:4px solid var(--late);padding:4px 0 4px 18px;margin-top:22px;font-size:1rem;color:var(--ink2)}
+.rec{background:var(--pine);color:var(--fog);padding:28px;border-radius:10px;margin-top:3rem}
+.rec h3{margin:0 0 .4em;font-size:1.4rem}.rec p{margin:0;color:#C9D8D1}
+/* method + findings */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;margin-top:2.5rem}
+.step{padding:0 24px 0 0;border-top:2px solid var(--pine);padding-top:18px}
+.step h3{margin:0 0 .3em;font-size:1.25rem}.step p{font-size:1rem;color:var(--ink2)}
+.find{display:grid;grid-template-columns:minmax(120px,.35fr) 1fr;gap:clamp(16px,4vw,48px);padding:34px 0;border-top:1px solid var(--mist)}
+.find .n{font:800 clamp(2.4rem,6vw,4.4rem)/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.03em}
+.find h3{margin:0 0 .3em;font-size:1.4rem}
+@media(max-width:640px){.find{grid-template-columns:1fr}}
+.coef{margin-top:2rem;max-width:640px}
+.coef div{display:grid;grid-template-columns:190px 1fr 56px;gap:12px;align-items:center;font:500 .95rem 'Bricolage Grotesque',sans-serif;margin:9px 0}
+.coef span.bar{height:16px;background:var(--ok);border-radius:3px 0 0 3px;justify-self:end;width:var(--w)}
+.coef .rail{display:flex;justify-content:flex-end;border-right:2px solid var(--pine)}
+@media(max-width:560px){.coef div{grid-template-columns:120px 1fr 48px}}
+.metrics{display:flex;flex-wrap:wrap;gap:12px 40px;margin:1.6rem 0}
+.metrics b{font:800 2.2rem 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;display:block}
+.metrics span{font:500 .9rem 'Bricolage Grotesque',sans-serif;color:var(--ink2)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:1.4rem 0}
+.tools li{list-style:none;font:600 .95rem 'Bricolage Grotesque',sans-serif;border:2px solid var(--pine);border-radius:999px;padding:6px 14px}
+.tools{padding:0}
+footer{background:var(--pine);color:var(--fog);padding:clamp(56px,9vw,110px) 0}
+footer h2{max-width:16ch}
+footer a{font:600 1.1rem 'Bricolage Grotesque',sans-serif;margin-right:26px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.dots i{transition:none}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Main"><span>Agata Makrocka</span><span><a href="#dashboard">Dashboard</a><a href="#method">Method</a><a href="#findings">Findings</a><a href="#contact">Contact</a></span></nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="who">Logistics data analytics · case study</div>
+    <h1>Late is the norm. Why?</h1>
+    <p>I analysed 180,519 orders from a global supply chain to find out what makes parcels arrive late, and what a company could change.</p>
+  </div>
+  <svg id="ridge" viewBox="0 0 1200 380" role="img" aria-label="Chart of late-delivery rate by shipping mode: Standard Class about 38 percent, Same Day about 46, Second Class about 77, First Class about 95."></svg>
+  <div class="wrap"><p class="note" style="margin:6px 0 28px">Share of orders delivered late, by shipping mode. Values read from the Orange box-plot analysis in the project; exact figures to be filled from the notebook.</p></div>
+</header>
+
+<section id="dashboard"><div class="wrap">
+  <h2>The executive dashboard</h2>
+  <p>One screen for a manager: how bad is it, where does it come from, and what happens if we change something.</p>
+  <div class="kpis">
+    <div class="kpi"><b>180,519</b><span>orders analysed, 53 columns</span></div>
+    <div class="kpi"><b style="color:var(--late)">54.8%</b><span>of orders arrive late</span></div>
+    <div class="kpi"><b>4</b><span>shipping modes, every one has delays</span></div>
+    <div class="kpi"><b>66%</b><span>F1 score of the delay model</span></div>
+  </div>
+  <div class="seg" role="img" aria-label="Delivery status: late 54.83 percent, advance shipping 23.04, on time 17.84, canceled 4.3">
+    <div style="width:54.83%;background:var(--late)">Late 98,977</div>
+    <div style="width:23.04%;background:var(--ok)">Early 41,592</div>
+    <div style="width:17.84%;background:#5E8CAE">On time 32,196</div>
+    <div style="width:4.3%;background:#8A9A94"></div>
+  </div>
+  <div class="legend"><span>Late 54.83%</span><span>Shipped early 23.04%</span><span>On time 17.84%</span><span>Canceled 4.3% (7,754)</span></div>
+
+  <div class="sim">
+    <div>
+      <h3 style="font-size:1.5rem;margin:0">What if every order used one mode?</h3>
+      <p style="margin-top:.4em">Logistic regression, predicted late-delivery risk for the next 100 orders.</p>
+      <div class="tabs" role="group" aria-label="Shipping mode">
+        <button aria-pressed="false" data-r="92.70" data-m="First Class">First Class</button>
+        <button aria-pressed="false" data-r="56.20" data-m="Second Class">Second Class</button>
+        <button aria-pressed="true" data-r="19.49" data-m="Standard Class">Standard Class</button>
+      </div>
+      <div class="big" id="bigR" aria-live="polite">19.5%</div>
+      <p id="bigT" style="margin-top:.6em;color:var(--ink2)">predicted risk with Standard Class only</p>
+    </div>
+    <div>
+      <div class="dots" id="dots" role="img" aria-label="100 orders, late ones in orange"></div>
+      <p class="note" style="color:var(--ink2);margin-top:12px">Orange = late, blue = on time.</p>
+    </div>
+  </div>
+  <div class="caveat"><b class="sans">Read this before acting on it.</b> The Standard Class result assumes a 6-day delivery window, an assumption I made in the notebook. Observed Standard Class orders are late about 38% of the time. The model shows how much the promised window matters. It does not prove Standard Class is safe.</div>
+  <div class="rec"><h3>Recommendation</h3><p>Stop treating the shipping mode as the problem and review the promised delivery windows per mode first. Then test a longer window for First and Second Class on a small share of orders before moving volume.</p></div>
+</div></section>
+
+<section id="method" style="background:#DCE4DB"><div class="wrap">
+  <h2>How I got there</h2>
+  <p>The notebook follows four phases, in this order.</p>
+  <div class="steps">
+    <div class="step"><h3>Inspect</h3><p>Loaded the DataCo dataset from Kaggle: 180,519 rows, 53 columns. Checked types, ranges and missing values.</p></div>
+    <div class="step"><h3>Clean</h3><p>Dropped two empty columns (Product Description fully empty, Order Zipcode 86% missing) and 11 rows with gaps. Removed 14 personal or ID columns. Result: 180,508 rows, 37 columns.</p></div>
+    <div class="step"><h3>Explore</h3><p>Orders by region, category and shipping mode. Chi-square test and box plots in Orange. Translated category names to German for a German-speaking audience.</p></div>
+    <div class="step"><h3>Predict</h3><p>Logistic regression on shipping mode and scheduled days, 80/20 split, then what-if scenarios per mode.</p></div>
+  </div>
+  <ul class="tools" aria-label="Tools"><li>Python</li><li>pandas</li><li>scikit-learn</li><li>seaborn</li><li>Orange</li><li>KNIME</li><li>Tableau</li></ul>
+</div></section>
+
+<section id="findings"><div class="wrap">
+  <h2>Three things the data says</h2>
+  <div class="find"><div class="n">≈95%</div><div><h3>Shipping mode strongly affects lateness</h3><p>About 95% of First Class orders arrive late, against about 38% for Standard Class. First Class orders always take exactly 2 days, so the delivery promise is probably shorter than the process can deliver. A chi-square test confirms that the differences between modes are not random.</p><p class="note" style="color:var(--ink2)">Test details: χ² = 37,716, 3 degrees of freedom, p &lt; 0.001.</p></div></div>
+  <div class="find"><div class="n">0.0015</div><div><h3>Profit does not buy priority</h3><p>The correlation between profit ratio and delivery status is practically zero. Among the ten highest-margin categories, 48% to 69% of orders arrive late, in line with the 55% average. Golf bags and carts have the best margin (19%) and the highest late rate (69%).</p></div></div>
+  <div class="find"><div class="n">0.40</div><div><h3>Days in transit is the strongest numeric signal</h3><p>Real shipping days correlate with late delivery at 0.40. I kept it out of the model on purpose: it is only known after the parcel has shipped, so using it to predict lateness would be cheating.</p></div></div>
+
+  <h2 style="margin-top:1.4em">The model, honestly</h2>
+  <div class="metrics"><div><b>69.8%</b><span>accuracy</span></div><div><b>84.9%</b><span>precision</span></div><div><b>54.3%</b><span>recall</span></div><div><b>66.2%</b><span>F1</span></div></div>
+  <p>When the model says “late”, it is usually right. It also misses nearly half of the real delays. For a first model with two inputs that is a fair baseline, not a finished tool.</p>
+  <div class="coef" role="img" aria-label="Logistic regression coefficients relative to First Class: Same Day minus 3.66, Standard minus 2.08, Second minus 1.35, scheduled days minus 0.47">
+    <div><span>Same Day</span><span class="rail"><span class="bar" style="--w:100%"></span></span><span>−3.66</span></div>
+    <div><span>Standard Class</span><span class="rail"><span class="bar" style="--w:57%"></span></span><span>−2.08</span></div>
+    <div><span>Second Class</span><span class="rail"><span class="bar" style="--w:37%"></span></span><span>−1.35</span></div>
+    <div><span>Scheduled days (each +1)</span><span class="rail"><span class="bar" style="--w:13%"></span></span><span>−0.47</span></div>
+  </div>
+  <p class="note" style="color:var(--ink2)">Negative values lower the odds of a late delivery compared with First Class.</p>
+
+  <h2 style="margin-top:1.4em">What I would do next</h2>
+  <p>Replace the assumed delivery windows with the real scheduled days per mode. Compare against a random forest. Revisit the outlier rule, which removed 31.7% of rows. Build the same dashboard in Tableau with filters for region and category.</p>
+</div></section>
+
+<footer id="contact"><div class="wrap">
+  <h2>Let’s talk logistics data.</h2>
+  <p style="color:#B9CCC4">I am looking for roles as Logistics Data Analyst or supply chain analyst.</p>
+  <p><a href="#">LinkedIn</a><a href="#">GitHub notebook</a><a href="mailto:you@example.com">Email</a></p>
+</div></footer>
+
+<script>
+(function(){
+  // ridge
+  var svg=document.getElementById('ridge'),NS='http://www.w3.org/2000/svg';
+  var pts=[['Standard',38],['Same Day',46],['Second Class',77],['First Class',95]];
+  var X=[170,460,750,1040],base=330,H=250;
+  function path(p,k,off){
+    var P=pts.map(function(d,i){return [X[i],base-(d[1]/100*H*p*k)-off]});
+    P.unshift([-20,base-off-20*p*k]);P.push([1220,base-off-20*p*k]);
+    var s='M'+P[0][0]+' '+P[0][1];
+    for(var i=0;i<P.length-1;i++){var a=P[i-1]||P[i],b=P[i],c=P[i+1],d=P[i+2]||c;
+      s+=' C'+(b[0]+(c[0]-a[0])/6)+' '+(b[1]+(c[1]-a[1])/6)+','+(c[0]-(d[0]-b[0])/6)+' '+(c[1]-(d[1]-b[1])/6)+','+c[0]+' '+c[1]}
+    return s}
+  svg.innerHTML='<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#2E5E83"/><stop offset=".5" stop-color="#8E6A74"/><stop offset="1" stop-color="#E4572E"/></linearGradient></defs>'
+   +'<path id="b2" fill="url(#g)" opacity=".28"/><path id="b1" fill="url(#g)" opacity=".5"/><path id="m" fill="url(#g)"/>'
+   +'<line class="ax" x1="0" x2="1200" y1="330" y2="330"/>'
+   +pts.map(function(d,i){return '<text class="v" id="v'+i+'" x="'+X[i]+'" text-anchor="middle" y="0">'+d[1]+'%</text><text x="'+X[i]+'" y="356" text-anchor="middle">'+d[0]+'</text>'}).join('');
+  function draw(p){
+    var q=function(id,k,o){var m=svg.getElementById?svg.getElementById(id):document.getElementById(id);m.setAttribute('d',path(p,k,o)+' L1220 340 L-20 340 Z')};
+    q('b2',.8,0);q('b1',.9,0);q('m',1,0);
+    pts.forEach(function(d,i){var t=document.getElementById('v'+i);t.setAttribute('y',base-d[1]/100*H*p-18);t.textContent=Math.round(d[1]*p)+'%'})}
+  var rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(rm){draw(1)}else{draw(0);var t0=null;(function f(t){t0=t0||t;var p=Math.min((t-t0-350)/1800,1);if(p<0)p=0;draw(1-Math.pow(1-p,3));if(p<1)requestAnimationFrame(f)})(performance.now())}
+  // scenario
+  var dots=document.getElementById('dots');for(var i=0;i<100;i++)dots.appendChild(document.createElement('i'));
+  var tabs=document.querySelectorAll('.tabs button');
+  function set(b){tabs.forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+    var r=parseFloat(b.dataset.r);
+    document.getElementById('bigR').textContent=r.toFixed(1)+'%';
+    document.getElementById('bigT').textContent='predicted risk with '+b.dataset.m+' only';
+    dots.setAttribute('aria-label',Math.round(r)+' of 100 orders late');
+    var order=[];for(var i=0;i<100;i++)order.push(i);
+    [].forEach.call(dots.children,function(d,i){d.className=i<Math.round(r)?'l':''})}
+  tabs.forEach(function(b){b.addEventListener('click',function(){set(b)})});
+  set(tabs[2]);
+})();
+</script>
+</body>
+</html>
